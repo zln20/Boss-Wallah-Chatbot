@@ -1,4 +1,3 @@
-# rag.py
 import pandas as pd
 import os
 import requests
@@ -10,9 +9,6 @@ LANGUAGE_MAP = {
     20: "Tamil", 21: "Telugu", 24: "English"
 }
 
-# You can also just hardcode your key here for testing if env var not set
-OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "sk-or-yourkey")
-
 class SimpleRAG:
     def __init__(self, csv_path="bw_courses - Sheet1.csv"):
         if not os.path.exists(csv_path):
@@ -22,7 +18,6 @@ class SimpleRAG:
         self.df["text"] = self.df.apply(self._row_to_text, axis=1)
 
     def _decode_languages(self, codes):
-        """Turn numeric language codes into human-readable names."""
         langs = []
         for code in str(codes).split(","):
             code = code.strip()
@@ -31,7 +26,6 @@ class SimpleRAG:
         return ", ".join(langs)
 
     def _row_to_text(self, row):
-        """Create a single text block for each course row."""
         return (
             f"Title: {row['Course Title']}\n"
             f"Description: {row['Course Description']}\n"
@@ -54,7 +48,6 @@ class SimpleRAG:
         return [self.df.loc[i, "text"] for i in top_idxs]
 
     def _call_deepseek(self, query, context):
-        """Send the question + retrieved context to DeepSeek via OpenRouter."""
         headers = {
             "Authorization": f"Bearer {OPENROUTER_API_KEY}",
             "Content-Type": "application/json"
@@ -75,7 +68,6 @@ class SimpleRAG:
             return f"Error calling DeepSeek API: {e}"
 
     def run(self, query):
-        """Main entrypoint: retrieve context, then get DeepSeek answer."""
         if not query.strip():
             return "Please enter a question."
 
@@ -83,7 +75,6 @@ class SimpleRAG:
         if not retrieved:
             return "No relevant courses found."
 
-        # Keep each chunk under 500 chars to avoid sending huge payloads
         context = "\n\n---\n\n".join(textwrap.shorten(r, width=500, placeholder="...") for r in retrieved)
         return self._call_deepseek(query, context)
 
